@@ -1,0 +1,106 @@
+"""
+freefire_unban_helper.py
+Safe helper script — builds a clean ban-appeal message and saves it to a file.
+It DOES NOT attempt to bypass or automate Garena's security systems or forms.
+Run with: python freefire_unban_helper.py
+"""
+
+import os
+import webbrowser
+from datetime import datetime
+
+SUPPORT_URL = "https://ffsupport.garena.com/hc/en-us/requests/new"
+
+def ask(prompt, required=True):
+    while True:
+        v = input(prompt).strip()
+        if not v and required:
+            print("Please enter a value.")
+            continue
+        return v
+
+def build_appeal(data):
+    lines = []
+    lines.append("Subject: Appeal for Account Ban Review")
+    lines.append("")
+    lines.append(f"Date: {datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')} UTC")
+    lines.append("")
+    lines.append("Dear Garena Free Fire Support Team,")
+    lines.append("")
+    lines.append("I am writing to request a review of the ban placed on my Free Fire account. Below are my account details and relevant information:")
+    lines.append("")
+    lines.append(f"- Account UID: {data['uid']}")
+    lines.append(f"- In-game nickname: {data['nickname']}")
+    lines.append(f"- Linked platform (Google/Facebook/etc.): {data['platform']}")
+    lines.append(f"- Device (brand & model): {data['device']}")
+    lines.append("")
+    lines.append("Ban details (as shown in-game, if any):")
+    lines.append(data['ban_msg'] or "Not provided")
+    lines.append("")
+    lines.append("Description (my explanation):")
+    lines.append(data['explanation'] or "I believe this ban was applied by mistake. I have not used any third-party tools, modified clients, or cheats. Please review my account activity and let me know what evidence led to the ban. I am willing to provide any information necessary to clarify the situation.")
+    lines.append("")
+    if data['extra_evidence']:
+        lines.append("Attached evidence filenames (if any):")
+        for p in data['extra_evidence'].splitlines():
+            lines.append(f"- {p.strip()}")
+        lines.append("")
+    lines.append("I respectfully request that you review my case and restore my account if the ban was applied in error. Thank you for your time and assistance.")
+    lines.append("")
+    lines.append("Sincerely,")
+    lines.append(data['real_name'] or data['nickname'])
+    lines.append(f"(Registered email: {data['email']})")
+    return "\n".join(lines)
+
+def main():
+    print("=== Free Fire Unban Appeal Helper (safe, official route) ===\n")
+    print("This tool will prepare a polite appeal message you can paste into Garena's 'Ban Appeal' form.")
+    print("It will NOT perform any hacks or bypasses. For official support use the support page (opens after).")
+    print()
+
+    data = {}
+    data['uid'] = ask("Enter your Free Fire UID: ")
+    data['nickname'] = ask("In-game nickname: ")
+    data['platform'] = ask("Linked platform (Google/Facebook/Apple/etc.): ")
+    data['device'] = ask("Device brand & model (e.g. Samsung Galaxy S21): ")
+    data['email'] = ask("Your registered email address (used for Garena account): ")
+    data['real_name'] = ask("Your real name (as on Garena account, if any) — leave blank if none: ", required=False)
+    data['ban_msg'] = ask("Copy the ban message text you saw in-game (or type 'Unknown'): ", required=False)
+    print("\nWrite a short explanation (why you think ban is wrong / what happened). Keep it factual and polite.")
+    data['explanation'] = ask("Explanation: ", required=False)
+    print("\nIf you have evidence files (screenshots/logs) type each filename on a new line. Leave blank if none.")
+    evidence = []
+    print("Enter evidence filenames (press Enter on an empty line to finish):")
+    while True:
+        f = input().strip()
+        if not f:
+            break
+        evidence.append(f)
+    data['extra_evidence'] = "\n".join(evidence)
+
+    appeal_text = build_appeal(data)
+
+    filename = f"ff_unban_appeal_{data['uid']}.txt"
+    with open(filename, "w", encoding="utf-8") as fh:
+        fh.write(appeal_text)
+
+    print("\n=== Appeal file created ===")
+    print(f"Saved appeal to: {os.path.abspath(filename)}")
+    print("\nCopy-paste the text into Garena's Ban Appeal form, attach evidence screenshots, and submit.")
+    print("Now opening the Garena support request page in your default browser...")
+    print("(If it doesn't open, visit: {})".format(SUPPORT_URL))
+    # open support URL
+    try:
+        webbrowser.open(SUPPORT_URL)
+    except Exception as e:
+        print("Could not open browser automatically:", e)
+
+    print("\nHelpful tips for the appeal:")
+    print("- Be polite and concise. Explain facts, not accusations.")
+    print("- Mention you did NOT use third-party tools or modified clients if that is true.")
+    print("- Attach clear screenshots of the ban message and any relevant logs/screen captures.")
+    print("- Use the same platform/login that is linked to the banned account when submitting the request (important).")
+    print("\nGood luck. If you want, paste here the appeal text and I can help you improve the wording (without fabricating anything).")
+
+if __name__ == "__main__":
+    main()
